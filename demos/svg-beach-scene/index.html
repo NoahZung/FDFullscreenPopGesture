@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pelican Coast — SVG Beach Scene</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffb347'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sky-top: #4aa7c9;
+      --sky-mid: #9fd4e8;
+      --sky-horizon: #ffd9a0;
+      --sea-deep: #1a6f8a;
+      --sea-mid: #2a9bb0;
+      --sea-foam: #7fd4c8;
+      --sand: #e8c99a;
+      --sand-deep: #d4a574;
+      --sun: #ffb347;
+      --ink: #16323f;
+      --glass: rgba(255, 255, 255, 0.22);
+      --glass-border: rgba(255, 255, 255, 0.45);
+      --shadow: rgba(22, 50, 63, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background: #16323f;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      display: grid;
+      place-items: stretch;
+    }
+
+    .scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chrome {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(1rem, 3vw, 2rem);
+      z-index: 2;
+    }
+
+    .brand {
+      pointer-events: none;
+      max-width: min(28rem, 90vw);
+    }
+
+    .brand h1 {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.75rem, 5vw, 3.25rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: #16323f;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    .brand p {
+      margin-top: 0.55rem;
+      font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+      font-weight: 500;
+      color: rgba(22, 50, 63, 0.78);
+      max-width: 28ch;
+    }
+
+    .controls {
+      pointer-events: auto;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.55rem 0.55rem 0.9rem;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px var(--shadow);
+    }
+
+    .controls span {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      min-width: 3.5rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 999px;
+      background: #16323f;
+      color: #fff8ef;
+      display: grid;
+      place-items: center;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .btn:hover { transform: scale(1.04); background: #0f2430; }
+    .btn:active { transform: scale(0.97); }
+    .btn:focus-visible {
+      outline: 2px solid #ffb347;
+      outline-offset: 3px;
+    }
+
+    .btn svg { width: 1.1rem; height: 1.1rem; }
+    .btn svg[hidden] { display: none !important; }
+
+    .paused .motion { animation-play-state: paused !important; }
+
+    /* Motion */
+    .sun-glow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sunPulse 4.5s ease-in-out infinite;
+    }
+    .sun-disk {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sunSpin 28s linear infinite;
+    }
+    .cloud-a { animation: driftA 42s linear infinite; }
+    .cloud-b { animation: driftB 55s linear infinite; }
+    .cloud-c { animation: driftC 36s linear infinite; }
+    .wave-1 { animation: waveShift 7s ease-in-out infinite; }
+    .wave-2 { animation: waveShift 9s ease-in-out infinite reverse; }
+    .wave-3 { animation: waveShift 6s ease-in-out infinite; }
+    .foam { animation: foamBob 3.8s ease-in-out infinite; }
+    .rider-bob {
+      animation: ride 12s ease-in-out infinite;
+    }
+    .wheel-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 1.1s linear infinite;
+    }
+    .crank {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 1.1s linear infinite;
+    }
+    .leg-near {
+      transform-box: fill-box;
+      transform-origin: 12% 18%;
+      animation: pedalNear 1.1s linear infinite;
+    }
+    .leg-far {
+      transform-box: fill-box;
+      transform-origin: 12% 18%;
+      animation: pedalFar 1.1s linear infinite;
+    }
+    .wing {
+      transform-box: fill-box;
+      transform-origin: 70% 40%;
+      animation: wingFlap 1.6s ease-in-out infinite;
+    }
+    .beak-bob {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: beakBob 2.4s ease-in-out infinite;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.06); }
+    }
+    @keyframes sunSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes driftA {
+      from { transform: translateX(-8%); }
+      to { transform: translateX(110%); }
+    }
+    @keyframes driftB {
+      from { transform: translateX(-20%); }
+      to { transform: translateX(120%); }
+    }
+    @keyframes driftC {
+      from { transform: translateX(-5%); }
+      to { transform: translateX(115%); }
+    }
+    @keyframes waveShift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-28px); }
+    }
+    @keyframes foamBob {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(-6px); opacity: 1; }
+    }
+    @keyframes ride {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(18px, -4px); }
+      50% { transform: translate(36px, 0); }
+      75% { transform: translate(18px, 3px); }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pedalNear {
+      0% { transform: rotate(20deg); }
+      50% { transform: rotate(-35deg); }
+      100% { transform: rotate(20deg); }
+    }
+    @keyframes pedalFar {
+      0% { transform: rotate(-35deg); }
+      50% { transform: rotate(20deg); }
+      100% { transform: rotate(-35deg); }
+    }
+    @keyframes wingFlap {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-14deg); }
+    }
+    @keyframes beakBob {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(4deg); }
+    }
+
+    @media (max-width: 640px) {
+      .brand p { max-width: 22ch; }
+      .controls { padding-right: 0.45rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .motion { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="chrome">
+      <header class="brand">
+        <h1>Pelican Coast</h1>
+        <p>一只鹈鹕骑车掠过浪线——整幅画布是一块可缩放的 SVG 海滩。</p>
+      </header>
+      <div class="controls" role="group" aria-label="动画控制">
+        <span id="stateLabel">播放中</span>
+        <button class="btn" id="toggleBtn" type="button" aria-pressed="false" aria-label="暂停动画">
+          <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+            <rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+          </svg>
+          <svg id="iconPlay" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sceneTitle sceneDesc">
+      <title id="sceneTitle">鹈鹕骑车海滩场景</title>
+      <desc id="sceneDesc">响应式 SVG：天空、太阳、云、海浪、沙滩，以及骑着自行车的鹈鹕，带旋转车轮与踩踏动画。</desc>
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3f97b8" />
+          <stop offset="48%" stop-color="#9fd4e8" />
+          <stop offset="78%" stop-color="#ffd2a1" />
+          <stop offset="100%" stop-color="#ffc07a" />
+        </linearGradient>
+        <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7fd4c8" />
+          <stop offset="35%" stop-color="#2a9bb0" />
+          <stop offset="100%" stop-color="#14586d" />
+        </linearGradient>
+        <linearGradient id="sandGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f0d4a8" />
+          <stop offset="55%" stop-color="#e2bc86" />
+          <stop offset="100%" stop-color="#c9955f" />
+        </linearGradient>
+        <radialGradient id="sunCore" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff1c2" />
+          <stop offset="55%" stop-color="#ffb347" />
+          <stop offset="100%" stop-color="#ff8a3d" />
+        </radialGradient>
+        <radialGradient id="sunHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffd27a" stop-opacity="0.55" />
+          <stop offset="70%" stop-color="#ffb347" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+        </radialGradient>
+        <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.2" />
+        </filter>
+      </defs>
+
+      <!-- Sky -->
+      <rect width="1200" height="800" fill="url(#skyGrad)" />
+
+      <!-- Sun -->
+      <g class="motion sun-glow">
+        <circle cx="860" cy="120" r="118" fill="url(#sunHalo)" />
+      </g>
+      <g class="motion sun-disk">
+        <circle cx="860" cy="120" r="58" fill="url(#sunCore)" />
+        <g stroke="#ffd27a" stroke-width="4" stroke-linecap="round" opacity="0.85">
+          <line x1="860" y1="28" x2="860" y2="48" />
+          <line x1="860" y1="192" x2="860" y2="212" />
+          <line x1="768" y1="120" x2="788" y2="120" />
+          <line x1="932" y1="120" x2="952" y2="120" />
+          <line x1="795" y1="55" x2="809" y2="69" />
+          <line x1="911" y1="171" x2="925" y2="185" />
+          <line x1="795" y1="185" x2="809" y2="171" />
+          <line x1="911" y1="69" x2="925" y2="55" />
+        </g>
+      </g>
+
+      <!-- Clouds -->
+      <g class="motion cloud-a" fill="#fff8ef" opacity="0.92">
+        <ellipse cx="120" cy="110" rx="56" ry="28" />
+        <ellipse cx="160" cy="100" rx="42" ry="26" />
+        <ellipse cx="198" cy="112" rx="48" ry="24" />
+      </g>
+      <g class="motion cloud-b" fill="#ffffff" opacity="0.78">
+        <ellipse cx="420" cy="160" rx="70" ry="30" />
+        <ellipse cx="470" cy="148" rx="48" ry="28" />
+        <ellipse cx="510" cy="162" rx="54" ry="24" />
+      </g>
+      <g class="motion cloud-c" fill="#fff6e8" opacity="0.85">
+        <ellipse cx="980" cy="210" rx="64" ry="26" />
+        <ellipse cx="1025" cy="200" rx="40" ry="22" />
+        <ellipse cx="1060" cy="212" rx="46" ry="20" />
+      </g>
+
+      <!-- Distant hills / dunes -->
+      <path d="M0 420 C180 380 280 450 420 410 C560 370 640 430 780 400 C920 370 1040 420 1200 390 L1200 460 L0 460 Z"
+            fill="#d9b583" opacity="0.45" />
+
+      <!-- Sea -->
+      <rect y="430" width="1200" height="250" fill="url(#seaGrad)" />
+
+      <!-- Waves -->
+      <g class="motion wave-1" fill="#5fc4c0" opacity="0.55">
+        <path d="M-80 470 C40 445 120 495 240 470 C360 445 440 500 560 472 C680 444 760 498 880 470 C1000 442 1080 500 1280 468 L1280 520 L-80 520 Z" />
+      </g>
+      <g class="motion wave-2" fill="#3aa8b8" opacity="0.65">
+        <path d="M-60 500 C60 478 150 528 270 502 C390 476 470 530 590 504 C710 478 790 532 910 504 C1030 476 1110 530 1300 500 L1300 560 L-60 560 Z" />
+      </g>
+      <g class="motion wave-3" fill="#217f96" opacity="0.75">
+        <path d="M-100 540 C20 518 110 568 240 542 C370 516 450 570 580 544 C710 518 790 572 920 544 C1050 516 1130 570 1320 540 L1320 610 L-100 610 Z" />
+      </g>
+      <g class="motion foam" fill="#e8fff8" opacity="0.75">
+        <path d="M0 575 C80 562 140 588 220 574 C300 560 360 590 450 576 C540 562 600 592 700 578 C800 564 860 594 960 580 C1060 566 1120 596 1200 582 L1200 600 L0 600 Z" />
+      </g>
+
+      <!-- Sand -->
+      <path d="M0 590 C180 575 320 620 500 600 C700 575 860 630 1200 605 L1200 800 L0 800 Z" fill="url(#sandGrad)" />
+      <ellipse cx="180" cy="720" rx="90" ry="18" fill="#c9955f" opacity="0.25" />
+      <ellipse cx="760" cy="740" rx="120" ry="22" fill="#c9955f" opacity="0.2" />
+      <ellipse cx="1040" cy="700" rx="70" ry="14" fill="#f0d4a8" opacity="0.35" />
+
+      <!-- Shore plants -->
+      <g fill="#2f6b4f" opacity="0.85">
+        <path d="M140 690 C150 660 135 640 148 620 C160 645 168 665 170 690 Z" />
+        <path d="M165 690 C172 665 165 645 178 625 C185 650 190 670 188 690 Z" />
+        <path d="M1080 710 C1090 685 1080 665 1095 645 C1105 668 1112 688 1112 710 Z" />
+        <path d="M1100 710 C1108 688 1102 668 1115 650 C1120 672 1125 690 1122 710 Z" />
+      </g>
+
+      <!-- Pelican rider + bicycle -->
+      <g transform="translate(420 520)">
+        <g class="motion rider-bob">
+        <!-- ground shadow -->
+        <ellipse cx="145" cy="168" rx="110" ry="12" fill="#16323f" opacity="0.18" />
+
+        <!-- far wheel -->
+        <g transform="translate(55 120)">
+          <g class="motion wheel-spin">
+            <circle r="38" fill="none" stroke="#2a3340" stroke-width="5" />
+            <circle r="6" fill="#2a3340" />
+            <g stroke="#2a3340" stroke-width="2.5">
+              <line x1="0" y1="-34" x2="0" y2="34" />
+              <line x1="-34" y1="0" x2="34" y2="0" />
+              <line x1="-24" y1="-24" x2="24" y2="24" />
+              <line x1="24" y1="-24" x2="-24" y2="24" />
+            </g>
+          </g>
+        </g>
+
+        <!-- near wheel -->
+        <g transform="translate(235 120)">
+          <g class="motion wheel-spin">
+            <circle r="38" fill="none" stroke="#2a3340" stroke-width="5" />
+            <circle r="6" fill="#2a3340" />
+            <g stroke="#2a3340" stroke-width="2.5">
+              <line x1="0" y1="-34" x2="0" y2="34" />
+              <line x1="-34" y1="0" x2="34" y2="0" />
+              <line x1="-24" y1="-24" x2="24" y2="24" />
+              <line x1="24" y1="-24" x2="-24" y2="24" />
+            </g>
+          </g>
+        </g>
+
+        <!-- frame -->
+        <g fill="none" stroke="#c45c26" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M55 120 L145 120 L235 120" />
+          <path d="M145 120 L110 55 L55 120" />
+          <path d="M145 120 L200 55 L235 120" />
+          <path d="M110 55 L200 55" />
+          <path d="M200 55 L230 40" />
+          <path d="M110 55 L95 40" />
+        </g>
+        <!-- seat -->
+        <rect x="92" y="34" width="28" height="8" rx="3" fill="#2a3340" />
+        <!-- handlebar -->
+        <path d="M220 40 C235 28 250 34 258 42" fill="none" stroke="#2a3340" stroke-width="5" stroke-linecap="round" />
+
+        <!-- crank + pedals -->
+        <g transform="translate(145 120)">
+          <g class="motion crank">
+            <line x1="0" y1="0" x2="0" y2="22" stroke="#2a3340" stroke-width="4" stroke-linecap="round" />
+            <rect x="-8" y="20" width="16" height="5" rx="2" fill="#ffd27a" />
+          </g>
+        </g>
+
+        <!-- legs (pedaling) -->
+        <g class="motion leg-far" fill="#f4d7a8">
+          <path d="M118 70 L138 112 L152 138" fill="none" stroke="#e8b86a" stroke-width="8" stroke-linecap="round" />
+        </g>
+        <g class="motion leg-near" fill="#f4d7a8">
+          <path d="M118 70 L128 105 L140 138" fill="none" stroke="#d9a45a" stroke-width="9" stroke-linecap="round" />
+        </g>
+
+        <!-- pelican body -->
+        <g transform="translate(70 8)">
+          <!-- wing -->
+          <g class="motion wing">
+            <path d="M95 42 C130 10 175 18 188 48 C160 42 130 50 108 62 Z" fill="#f7f1e4" stroke="#d9cbb3" stroke-width="2" />
+            <path d="M108 50 C140 30 165 36 176 52" fill="none" stroke="#e8dcc8" stroke-width="3" />
+          </g>
+          <!-- torso -->
+          <ellipse cx="108" cy="62" rx="48" ry="28" fill="#f4eee3" />
+          <ellipse cx="118" cy="70" rx="34" ry="18" fill="#ece2d2" />
+          <!-- neck + head -->
+          <path d="M70 58 C48 48 36 36 42 22 C48 12 62 14 72 24 C80 32 82 46 78 56 Z" fill="#f7f1e4" />
+          <circle cx="48" cy="24" r="16" fill="#fff8ef" />
+          <circle cx="44" cy="22" r="3.2" fill="#16323f" />
+          <circle cx="43" cy="21" r="1" fill="#fff" />
+          <!-- pouch / beak -->
+          <g class="motion beak-bob">
+            <path d="M34 28 C18 34 4 42 8 50 C18 56 34 48 42 38 Z" fill="#f0a35a" />
+            <path d="M34 28 L8 46" stroke="#d9843a" stroke-width="2" fill="none" />
+          </g>
+          <!-- crest -->
+          <path d="M52 10 C58 0 70 2 74 12" fill="none" stroke="#e8c99a" stroke-width="4" stroke-linecap="round" />
+        </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById("stage");
+      const btn = document.getElementById("toggleBtn");
+      const label = document.getElementById("stateLabel");
+      const iconPause = document.getElementById("iconPause");
+      const iconPlay = document.getElementById("iconPlay");
+      let paused = false;
+
+      function setHidden(el, hide) {
+        if (hide) el.setAttribute("hidden", "");
+        else el.removeAttribute("hidden");
+      }
+
+      function sync() {
+        stage.classList.toggle("paused", paused);
+        label.textContent = paused ? "已暂停" : "播放中";
+        btn.setAttribute("aria-pressed", String(paused));
+        btn.setAttribute("aria-label", paused ? "播放动画" : "暂停动画");
+        setHidden(iconPause, paused);
+        setHidden(iconPlay, !paused);
+      }
+
+      btn.addEventListener("click", function () {
+        paused = !paused;
+        sync();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.code === "Space" && e.target === document.body) {
+          e.preventDefault();
+          paused = !paused;
+          sync();
+        }
+      });
+
+      sync();
+    })();
+  </script>
+</body>
+</html>
